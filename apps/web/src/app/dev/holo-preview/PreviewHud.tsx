@@ -7,6 +7,7 @@ import {
   type MediaControls,
   type MediaState,
   type MediaTrack,
+  type NavigationProgress,
 } from "@waylit/core";
 import { Dock } from "@/hud/Dock";
 import { HudFrame } from "@/hud/HudFrame";
@@ -16,6 +17,9 @@ import { NavigationPanel } from "@/hud/NavigationPanel";
 import { AttributionSlot } from "@/hud/SceneSlot";
 import { StatusCluster } from "@/hud/StatusCluster";
 import { VehiclePanel } from "@/hud/VehiclePanel";
+import { VehicleStatus } from "@/hud/VehicleStatus";
+import { ArrivalPanel } from "@/hud/ArrivalPanel";
+import { batteryAtArrival } from "@/hud/arrival";
 import { computeDaylight, presetInstant, type TimePreset } from "@/hud/daylight";
 import { MapSettings } from "@/hud/MapSettings";
 import { mapSettingsModel } from "@/map/map-settings";
@@ -28,6 +32,7 @@ import {
 
 /** The preview rider's speed: 18 km/h, so the hold guard is on as it would be on the road. */
 const SPEED_MPS = 18 / 3.6;
+const PREVIEW_DESTINATION = "Cross street";
 const NO_OP = (): void => undefined;
 const CONTROLS: MediaControls = {
   play: NO_OP,
@@ -66,6 +71,28 @@ export function PreviewHud({ preset, along }: PreviewHudProps) {
     durationSeconds: track.durationSeconds,
     progress: 71 / track.durationSeconds,
   };
+  const telemetry = {
+    speedMps: SPEED_MPS,
+    batteryPercent: 82,
+    rangeMetres: 31_000,
+    odometerMetres: 1_240_000,
+    temperatureCelsius: 27,
+    ridingMode: "Sport",
+    timestamp: instant,
+  };
+  const progress: NavigationProgress = {
+    ...(turn
+      ? {
+          nextInstruction: { ...turn, text: "Turn left onto the cross street" },
+          distanceToNextMetres: Math.max(PREVIEW_TURN_METRES - along, 0),
+        }
+      : {}),
+    distanceAlongMetres: along,
+    remainingDistanceMetres: remaining + 4100,
+    remainingDurationSeconds: (remaining + 4100) / SPEED_MPS,
+    etaTimestamp: instant + ((remaining + 4100) / SPEED_MPS) * 1000,
+    arrived: false,
+  };
   const model = mapSettingsModel({
     search: "",
     token: undefined,
@@ -87,24 +114,15 @@ export function PreviewHud({ preset, along }: PreviewHudProps) {
     >
       <HudFrame
         navigation={
-          <NavigationPanel
-            speed={{ speedMps: SPEED_MPS, source: "vehicle" }}
-            gpsSpeedMps={SPEED_MPS - 0.3}
-            progress={{
-              ...(turn
-                ? {
-                    nextInstruction: { ...turn, text: "Turn left onto the cross street" },
-                    distanceToNextMetres: Math.max(PREVIEW_TURN_METRES - along, 0),
-                  }
-                : {}),
-              distanceAlongMetres: along,
-              remainingDistanceMetres: remaining + 4100,
-              remainingDurationSeconds: (remaining + 4100) / SPEED_MPS,
-              etaTimestamp: instant + ((remaining + 4100) / SPEED_MPS) * 1000,
-              arrived: false,
-            }}
-            riding
-          />
+          <>
+            <VehicleStatus telemetry={telemetry} link="mock" />
+            <NavigationPanel
+              speed={{ speedMps: SPEED_MPS, source: "vehicle" }}
+              gpsSpeedMps={SPEED_MPS - 0.3}
+              progress={progress}
+              riding
+            />
+          </>
         }
         status={<StatusCluster nowMs={instant} online />}
         mapControls={
@@ -124,12 +142,7 @@ export function PreviewHud({ preset, along }: PreviewHudProps) {
             media={<MediaPanel state={media} controls={CONTROLS} guarded />}
             vehicle={
               <VehiclePanel
-                telemetry={{
-                  speedMps: SPEED_MPS,
-                  batteryPercent: 82,
-                  rangeMetres: 31_000,
-                  timestamp: instant,
-                }}
+                telemetry={telemetry}
                 trip={{
                   distanceMetres: 3240,
                   durationSeconds: 762,
@@ -138,9 +151,20 @@ export function PreviewHud({ preset, along }: PreviewHudProps) {
                   usedGps: false,
                   gpsDistanceMetres: 0,
                 }}
-                guarded
+              />
+            }
+            arrival={
+              <ArrivalPanel
+                progress={progress}
                 riding
+                guarded
                 onEndTrip={NO_OP}
+                destination={PREVIEW_DESTINATION}
+                batteryAtArrival={batteryAtArrival(
+                  telemetry.batteryPercent,
+                  telemetry.rangeMetres,
+                  progress.remainingDistanceMetres,
+                )}
               />
             }
           />

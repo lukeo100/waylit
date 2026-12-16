@@ -31,6 +31,8 @@ export interface Route {
   readonly instructions: readonly RouteInstruction[];
   /** Total length in metres. */
   readonly distanceMetres: number;
+  /** Where the route ends, in a few words for the HUD. Optional, so a route needs no name. */
+  readonly destinationName?: string;
 }
 
 /** Live progress along a route, as shown in the top left HUD. */

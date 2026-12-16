@@ -52,22 +52,23 @@ apps/web/src/
     HudFrame            the layout only (top left, top right, centre, dock, credits rows), shared by the
                         ride page and the dev preview. Paints no backdrop of its own
     NavigationPanel     top left, bare text with a glyph shadow and no plate: speed, GPS speed and unit,
-                        then the turn arrow (cyan when imminent), distance, street, time and distance
-                        left, arrival
+                        then the turn arrow (cyan when imminent), distance and street
+    VehicleStatus       top left, over the speed: riding mode or data source, battery bar, percent
     StatusCluster       top right: bare text with a glyph shadow and no plate: local time, mock
                         temperature and the dot
     readability.ts      pure: plate opacity by daylight, the glyph shadow model and the WCAG maths for
                         the contrast tests
     Minimap             top right: round plain SVG route line, position dot, heading cone, N. No tiles
-    Dock                one joined glass dock, content sized and centred, with a hairline divider between its two halves
-    MediaPanel          dock, left half: artwork, title, artist, previous, play or pause, next, progress line
-    VehiclePanel        dock, right half: battery, range, trip distance and time, End trip
+    Dock                one joined glass dock, content sized and centred, with hairline dividers between three parts
+    MediaPanel          dock, left: artwork, title, artist, previous, play or pause, next, progress line
+    VehiclePanel        dock, middle: This trip (distance, time, average) and Scooter (range, odometer, temperature)
+    ArrivalPanel        dock, right end: arrival, time and distance left, route bar, battery at arrival, End trip
     SceneSlot           the scene placeholder (behind the 3D canvas) and the reserved credits strip
     HoldButton          hold to press control with ring or fill feedback and a static held state
     DevControls         dev only: playback speed, lose scooter data, and a Time page that overrides the date and time
     daylight.ts         pure: daylight state from position and time, time override presets and local time helpers
     daylight-context    DaylightProvider and the useDaylight() hook
-    StartPrompt, TripSummary, icons, and pure helpers (hold, minimap geometry, telemetry note,
+    StartPrompt, TripSummary, icons, and pure helpers (hold, minimap geometry, telemetry note, arrival,
                         time formatting, dev option parsing)
   media/                Media Session binding, tone engine and useMockMedia (see Mock media above)
 ```

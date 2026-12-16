@@ -155,4 +155,6 @@ export const DEMO_ROUTE: Route = {
   path: demoPath,
   instructions: DEMO_ROUTE_INSTRUCTIONS,
   distanceMetres: pathLength(demoPath),
+  // The demo route is a loop, so it ends where it starts.
+  destinationName: "Back to start",
 };

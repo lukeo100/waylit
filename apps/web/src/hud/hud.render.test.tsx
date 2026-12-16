@@ -13,6 +13,8 @@ import { StartPrompt } from "./StartPrompt";
 import { StatusCluster } from "./StatusCluster";
 import { TripSummary } from "./TripSummary";
 import { VehiclePanel } from "./VehiclePanel";
+import { VehicleStatus } from "./VehicleStatus";
+import { ArrivalPanel } from "./ArrivalPanel";
 import { HoldButton } from "./HoldButton";
 import { HudFrame } from "./HudFrame";
 import { batteryLabel, telemetryNote } from "./telemetry-note";
@@ -35,7 +37,7 @@ function ridingSnapshot(lost = false) {
 }
 
 describe("riding screen components", () => {
-  it("navigation panel shows a bare speed, GPS speed apart, the turn and what is left", () => {
+  it("navigation panel shows a bare speed, GPS speed apart and the turn", () => {
     const { snapshot } = ridingSnapshot();
     const html = renderToStaticMarkup(
       <NavigationPanel
@@ -50,9 +52,9 @@ describe("riding screen components", () => {
     expect(html).toContain('data-testid="next-turn"');
     expect(html).toContain('data-testid="turn-distance"');
     expect(html).toContain("Bear left");
-    expect(html).toContain('data-testid="stat-remaining"');
-    expect(html).toMatch(/\d+ min\s*(<!-- -->)?\s*<span[^>]*> \u00b7 <\/span>/);
-    expect(html).toContain("Arrive ");
+    // The time and distance left and the arrival live in the dock now, like the reference.
+    expect(html).not.toContain('data-testid="stat-remaining"');
+    expect(html).not.toContain('data-testid="stat-eta"');
     // The speed and turn are bare on the scene: no plate, glass, fill or border, only a shadow
     // that follows the glyphs (text shadow on the text, drop shadow on the arrow).
     expect(html).not.toMatch(/wl-glass|wl-plate|bg-glass|bg-night|border/);
@@ -112,31 +114,14 @@ describe("riding screen components", () => {
     expect(batteryLabel("mock", snapshot.telemetry)).toBe("Mock data");
     expect(batteryLabel("not-linked", snapshot.telemetry)).toBe("Not linked");
     expect(batteryLabel("linked", { ...snapshot.telemetry!, ridingMode: "Eco" })).toBe("Eco");
-    expect(batteryLabel("linked", { ...snapshot.telemetry!, ridingMode: undefined })).toBe(
-      "Scooter",
-    );
+    expect(batteryLabel("linked", { timestamp: 0, batteryPercent: 50 })).toBe("Scooter");
     expect(batteryLabel("linked", undefined)).toBe("Scooter");
     const html = renderToStaticMarkup(
-      <VehiclePanel
-        telemetry={snapshot.telemetry}
-        trip={snapshot.trip}
-        guarded={false}
-        riding
-        onEndTrip={noop}
-        link="not-linked"
-      />,
+      <VehicleStatus telemetry={snapshot.telemetry} link="not-linked" />,
     );
     expect(html).toContain('data-link="not-linked"');
     expect(html).toContain("Not linked");
-    const mock = renderToStaticMarkup(
-      <VehiclePanel
-        telemetry={snapshot.telemetry}
-        trip={snapshot.trip}
-        guarded={false}
-        riding
-        onEndTrip={noop}
-      />,
-    );
+    const mock = renderToStaticMarkup(<VehicleStatus telemetry={snapshot.telemetry} />);
     expect(mock).toContain("Mock data");
   });
 
@@ -155,71 +140,164 @@ describe("riding screen components", () => {
     expect(nav).toContain("miles per hour");
     expect(nav).not.toContain("km/h");
     const panel = renderToStaticMarkup(
-      <VehiclePanel
-        telemetry={snapshot.telemetry}
-        trip={snapshot.trip}
-        guarded={false}
+      <VehiclePanel telemetry={snapshot.telemetry} trip={snapshot.trip} unit="mph" />,
+    );
+    expect(panel).toMatch(/data-testid="range-value"[^>]*>\d+ <span[^>]*>mi range</);
+    expect(panel).toMatch(/data-testid="trip-distance"[^>]*>[\d.]+ <span[^>]*>mi</);
+    expect(panel).toContain("mph avg");
+    expect(panel).not.toMatch(/>km|km\/h/);
+    const arrival = renderToStaticMarkup(
+      <ArrivalPanel
+        progress={snapshot.progress}
         riding
+        guarded={false}
         onEndTrip={noop}
         unit="mph"
       />,
     );
-    expect(panel).toMatch(/data-testid="range-value"[^>]*>\d+ <span[^>]*>mi</);
-    expect(panel).not.toMatch(/>km</);
+    expect(arrival).toMatch(/data-testid="stat-remaining"[\s\S]*>(mi|ft)</);
   });
 
-  it("vehicle dashboard shows battery, range, trip and an End trip button", () => {
+  it("dock middle shows this trip and the scooter, with no speed, battery or End trip", () => {
     const { snapshot } = ridingSnapshot();
     const html = renderToStaticMarkup(
       <VehiclePanel
-        telemetry={snapshot.telemetry}
+        telemetry={{ ...snapshot.telemetry!, odometerMetres: 1_240_000, temperatureCelsius: 26.6 }}
         trip={snapshot.trip}
-        guarded={false}
-        riding
-        onEndTrip={noop}
       />,
     );
-    expect(html).toContain('data-testid="battery-bar"');
-    expect(html).toContain('data-testid="range-value"');
+    expect(html).toContain("This trip");
+    expect(html).toContain("Scooter");
     expect(html).toContain('data-testid="trip-distance"');
     expect(html).toContain('data-testid="trip-duration"');
-    expect(html).toContain("End trip");
+    expect(html).toMatch(/data-testid="trip-average"[^>]*>\d+ <span[^>]*>km\/h avg</);
+    expect(html).toMatch(/data-testid="range-value"[^>]*>\d+ <span[^>]*>km range</);
+    expect(html).toMatch(/data-testid="odometer-value"[^>]*>1240 <span[^>]*>km total</);
+    expect(html).toMatch(
+      /data-testid="temperature-value"[^>]*>27<span[^>]*>&deg;C|data-testid="temperature-value"[^>]*>27<span[^>]*>°C/,
+    );
+    expect(html).not.toContain("battery");
+    expect(html).not.toContain("End trip");
+    expect(html).not.toContain("danger");
     // Speed lives top left, not in the dock.
     expect(html).not.toContain("vehicle-speed");
     expect(html).not.toContain("gps-speed");
   });
 
-  it("vehicle dashboard shows dashes when telemetry is lost and asks for a hold", () => {
+  it("dock middle leaves out scooter figures the scooter never sends and dashes lost ones", () => {
     const { snapshot } = ridingSnapshot(true);
     const html = renderToStaticMarkup(
-      <VehiclePanel
-        telemetry={snapshot.telemetry}
-        trip={snapshot.trip}
-        guarded
+      <VehiclePanel telemetry={snapshot.telemetry} trip={snapshot.trip} />,
+    );
+    expect(html).toMatch(/data-testid="range-value"[^>]*>--/);
+    expect(html).not.toContain("odometer-value");
+    expect(html).not.toContain("temperature-value");
+  });
+
+  it("scooter line over the speed shows the mode, a battery bar and the percent", () => {
+    const { snapshot } = ridingSnapshot();
+    const html = renderToStaticMarkup(
+      <VehicleStatus telemetry={{ ...snapshot.telemetry!, batteryPercent: 82 }} link="linked" />,
+    );
+    expect(html).toContain('data-testid="battery-bar"');
+    expect(html).toContain("width:82%");
+    expect(html).toMatch(/data-testid="battery-value"[^>]*>82(<!-- -->)?%/);
+    expect(html).toContain("bg-cyan");
+    // Bare on the scene, like the speed.
+    expect(html).toContain("wl-hud-shadow");
+    expect(html).not.toMatch(/wl-glass|wl-plate/);
+    const low = renderToStaticMarkup(
+      <VehicleStatus telemetry={{ ...snapshot.telemetry!, batteryPercent: 15 }} />,
+    );
+    expect(low).toContain("bg-caution");
+    expect(low).toContain("text-caution");
+    const lost = renderToStaticMarkup(<VehicleStatus telemetry={undefined} />);
+    expect(lost).toContain("width:0%");
+    expect(lost).toMatch(/data-testid="battery-value"[^>]*>--/);
+  });
+
+  it("arrival block shows the arrival, what is left, the route bar and End trip", () => {
+    const { snapshot } = ridingSnapshot();
+    const html = renderToStaticMarkup(
+      <ArrivalPanel
+        progress={snapshot.progress}
         riding
+        guarded={false}
         onEndTrip={noop}
+        destination="Back to start"
+        batteryAtArrival={64}
       />,
     );
-    expect(html).toContain("--");
+    expect(html).toMatch(/data-testid="stat-eta"[\s\S]*\d{2}:\d{2}/);
+    expect(html).toContain('data-testid="stat-remaining"');
+    expect(html).toMatch(/\d+ min/);
+    expect(html).toContain("Back to start");
+    expect(html).toContain('role="progressbar"');
+    expect(html).toMatch(/data-testid="battery-at-arrival"[\s\S]*64%/);
+    expect(html).toContain("End trip");
+    expect(html).not.toContain("Hold to end");
+  });
+
+  it("arrival block asks for a hold above the guard speed and warns of a low battery", () => {
+    const { snapshot } = ridingSnapshot();
+    const html = renderToStaticMarkup(
+      <ArrivalPanel
+        progress={snapshot.progress}
+        riding
+        guarded
+        onEndTrip={noop}
+        batteryAtArrival={6}
+      />,
+    );
     expect(html).toContain('data-guarded="true"');
     expect(html).toContain("Hold to end");
-    expect(html).not.toContain('data-testid="battery-bar"');
+    expect(html).toMatch(/data-testid="battery-at-arrival"[^>]*text-caution/);
+    expect(html).toContain("Destination");
+  });
+
+  it("arrival block puts End trip beside the rows on a phone, so the dock stays low", () => {
+    const { snapshot } = ridingSnapshot();
+    const html = renderToStaticMarkup(
+      <ArrivalPanel progress={snapshot.progress} riding guarded={false} onEndTrip={noop} />,
+    );
+    expect(html).toContain("short:flex-row");
+    expect(html).toContain("short:border-l");
+    expect(html).toContain("min-h-11");
+    const middle = renderToStaticMarkup(
+      <VehiclePanel telemetry={snapshot.telemetry} trip={snapshot.trip} />,
+    );
+    // Two lines under each heading.
+    expect(middle.match(/<p class="text-hud-md/g)?.length).toBeLessThanOrEqual(4);
+  });
+
+  it("arrival block in a free ride says there is no arrival and keeps End trip", () => {
+    const { snapshot } = ridingSnapshot();
+    const html = renderToStaticMarkup(
+      <ArrivalPanel
+        progress={snapshot.progress}
+        riding
+        guarded={false}
+        onEndTrip={noop}
+        freeRide
+      />,
+    );
+    expect(html).toContain("Free ride");
+    expect(html).not.toContain("stat-eta");
+    expect(html).not.toContain("progressbar");
+    expect(html).toContain("End trip");
   });
 
   it("End trip is the only red: dark red fill, muted red outline, soft red text", () => {
     const { snapshot } = ridingSnapshot();
-    const dashboard = renderToStaticMarkup(
-      <VehiclePanel
-        telemetry={snapshot.telemetry}
-        trip={snapshot.trip}
-        guarded={false}
-        riding
-        onEndTrip={noop}
-      />,
+    const arrival = renderToStaticMarkup(
+      <ArrivalPanel progress={snapshot.progress} riding guarded={false} onEndTrip={noop} />,
     );
-    expect(dashboard).toContain("bg-danger-fill");
-    expect(dashboard).toContain("border-danger-border");
-    expect(dashboard).toContain("text-danger");
+    expect(arrival).toContain("bg-danger-fill");
+    expect(arrival).toContain("border-danger-border");
+    expect(arrival).toContain("text-danger");
+    expect(arrival.match(/danger/g)?.length).toBeGreaterThan(0);
+    const status = renderToStaticMarkup(<VehicleStatus telemetry={snapshot.telemetry} />);
+    expect(status).not.toContain("danger");
     const player = new MediaPlayer({ tracks: MOCK_TRACKS, clock: createManualClock(0) });
     const media = renderToStaticMarkup(
       <MediaPanel state={player.getState()} controls={player} guarded />,
@@ -265,7 +343,7 @@ describe("riding screen components", () => {
     expect(media).toContain("data-[holding=true]:bg-cyan/25");
     expect(media).toContain("Keep holding");
     const vehicle = readFileSync(
-      fileURLToPath(new URL("./VehiclePanel.tsx", import.meta.url)),
+      fileURLToPath(new URL("./ArrivalPanel.tsx", import.meta.url)),
       "utf8",
     );
     expect(vehicle).toContain("data-[holding=true]:bg-danger/25");
@@ -501,15 +579,19 @@ describe("riding screen components", () => {
     const remaining = snapshot.progress.remainingDurationSeconds ?? 0;
     const simulated = Date.UTC(2026, 5, 21, 11, 0);
     const html = renderToStaticMarkup(
-      <NavigationPanel
-        speed={snapshot.speed}
-        gpsSpeedMps={snapshot.gpsSpeedMps}
+      <ArrivalPanel
         progress={snapshot.progress}
         riding
+        guarded={false}
+        onEndTrip={noop}
         simulatedNowMs={simulated}
       />,
     );
-    expect(html).toContain(`Arrive ${formatClockTime(simulated + remaining * 1000)}`);
+    expect(html).toMatch(
+      new RegExp(
+        `data-testid="stat-eta"[\\s\\S]*?${formatClockTime(simulated + remaining * 1000)}`,
+      ),
+    );
   });
 
   it("uses no em dashes or emoji in any copy", () => {
@@ -563,14 +645,27 @@ describe("HUD redesign: local readability, no screen wide backdrop", () => {
     expect(idle).toMatch(/data-testid="turn-arrow" data-phase="far"/);
   });
 
-  it("keeps the time left and the arrival on one quiet line in secondary text", () => {
+  it("keeps text over the scene out of muted grey, which is for panels only", () => {
     const html = renderToStaticMarkup(
       <NavigationPanel speed={speed} gpsSpeedMps={5} progress={progressAt(400)} riding />,
     );
-    expect(html).toContain('data-testid="stat-remaining"');
-    expect(html).toContain('data-testid="stat-eta"');
-    // Muted grey is for panels only. Text over the scene is primary, secondary or amber.
     expect(html).not.toContain("text-text-muted");
+    const status = renderToStaticMarkup(<VehicleStatus telemetry={undefined} />);
+    expect(status).not.toContain("text-text-muted");
+  });
+
+  it("never lets the screen edge cut the first digit of the speed", () => {
+    const html = renderToStaticMarkup(
+      <NavigationPanel speed={speed} gpsSpeedMps={5} progress={progressAt(400)} riding />,
+    );
+    // The speed column has its own left inset on top of the frame's safe area inset, and nothing
+    // in the panel pulls it left or clips it.
+    expect(html).toMatch(/pl-\[clamp\(0\.65rem/);
+    expect(html).not.toMatch(/-ml-|-translate-x|overflow-hidden|-left-/);
+    const frame = renderToStaticMarkup(
+      <HudFrame navigation={<p>nav</p>} credits={<AttributionSlot />} />,
+    );
+    expect(frame).toContain("pl-[max(0.6rem,var(--wl-safe-left),1.6vw)]");
   });
 
   it("draws the status with no plate, only a shadow on the glyphs and the dot", () => {

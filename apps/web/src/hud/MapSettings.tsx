@@ -120,7 +120,7 @@ interface SheetProps {
   /** Extra sections for the bottom of the sheet, such as the Vehicle section. */
   readonly sections?: ReactNode;
   /** The rider's speed unit. km/h when they never chose. */
-  readonly speedUnit?: SpeedUnit;
+  readonly speedUnit?: SpeedUnit | undefined;
 }
 
 /**
@@ -329,7 +329,7 @@ interface MapSettingsProps {
   readonly onChange: (patch: MapSettingsValue) => void;
   /** Extra sections for the settings sheet, such as the Vehicle section. */
   readonly sections?: ReactNode;
-  readonly speedUnit?: SpeedUnit;
+  readonly speedUnit?: SpeedUnit | undefined;
 }
 
 /**

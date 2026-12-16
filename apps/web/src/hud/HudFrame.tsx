@@ -4,7 +4,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import { CENTRE_CLEARANCE_VAR, DOCK_CLEARANCE_VAR, useClearanceVar } from "./use-clearance";
 
 interface HudFrameProps {
-  /** Top left: the speed and turn card. */
+  /** Top left: the scooter line, then the speed and turn card under it. */
   readonly navigation?: ReactNode;
   /** Top right, first row: the status chip. */
   readonly status?: ReactNode;
@@ -27,10 +27,10 @@ interface HudFrameProps {
  * brings its own small plate or glass panel, so the scene stays clear in the middle and at the
  * edges.
  *
- *   top left      speed and turn card
+ *   top left      the scooter line (mode and battery), then the speed and turn card
  *   top right     status chip, then the map settings button beside the round minimap
  *   centre        clear, apart from the start prompt before a trip
- *   bottom        the joined dock, content sized and centred
+ *   bottom        the joined dock (media, trip and scooter, arrival and End trip), centred
  *   bottom edge   the credits strip, which nothing overlaps
  */
 export function HudFrame({
@@ -57,7 +57,7 @@ export function HudFrame({
       <div className="relative row-start-1 min-h-0 pt-[max(0.6rem,var(--wl-safe-top),2.2dvh)] pr-[max(0.6rem,var(--wl-safe-right),1.6vw)] pl-[max(0.6rem,var(--wl-safe-left),1.6vw)]">
         {top ? (
           <div className="pointer-events-none flex h-full items-start justify-between gap-[1.5vw] *:pointer-events-auto">
-            <div className="min-w-0">{navigation}</div>
+            <div className="flex min-w-0 flex-col items-start">{navigation}</div>
             {/* The column stops above the centre row (start prompt, dev controls), and the slot
                 under the minimap clips rather than run into it on the shortest screens. */}
             <div className="flex max-h-[calc(100%-4.5rem)] min-h-0 shrink-0 flex-col items-end gap-[clamp(0.35rem,1.8dvh,0.7rem)]">

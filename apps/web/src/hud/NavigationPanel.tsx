@@ -1,7 +1,6 @@
 import {
   DEFAULT_SPEED_UNIT,
   formatDistance,
-  formatDuration,
   formatSpeed,
   speedUnitWords,
   turnPhase,
@@ -10,7 +9,6 @@ import {
 } from "@waylit/core";
 import type { SelectedSpeed } from "@waylit/vehicle";
 import { ManoeuvreIcon, OfflineIcon } from "./icons";
-import { formatClockTime } from "./time";
 
 interface NavigationPanelProps {
   readonly speed: SelectedSpeed;
@@ -20,11 +18,6 @@ interface NavigationPanelProps {
   readonly riding: boolean;
   /** Shown under the speed, in amber with a small icon, when the scooter has stopped sending data. */
   readonly note?: string | undefined;
-  /**
-   * The overridden time, only while the dev time override is on. The arrival time is then the
-   * overridden time plus the time left, so it agrees with the clock the rider is shown.
-   */
-  readonly simulatedNowMs?: number | undefined;
   /**
    * True for a free ride (live GPS, no route). There is no turn, ETA or distance left to show,
    * so the turn column says so in plain words instead.
@@ -42,8 +35,11 @@ interface NavigationPanelProps {
  * shown separately under the number.
  *
  *   speed column   the speed as a large bare number, then `km/h` and `GPS 17` in small type
- *   turn column    the turn arrow and the distance to it, the street instruction, then the time
- *                  and distance left and the arrival time on one quiet line
+ *   turn column    the turn arrow and the distance to it, then the street instruction
+ *
+ * The arrival time and the time and distance left are in the dock, at the right end, like the
+ * reference layout. The speed column keeps a left inset that is never less than the safe area,
+ * so the first digit can never be cut by the screen edge.
  *
  * The turn arrow turns cyan when the turn is imminent. Every colour here is one that passes WCAG
  * AA at the glyph edge over pure white with the shadow (see readability.ts).
@@ -54,7 +50,6 @@ export function NavigationPanel({
   progress,
   riding,
   note,
-  simulatedNowMs,
   freeRide = false,
   unit = DEFAULT_SPEED_UNIT,
 }: NavigationPanelProps) {
@@ -62,13 +57,7 @@ export function NavigationPanel({
   const gpsValue = formatSpeed(gpsSpeedMps, unit);
   const turn = progress.nextInstruction;
   const toTurn = formatDistance(progress.distanceToNextMetres, unit);
-  const remaining = formatDistance(progress.remainingDistanceMetres, unit);
   const fallback = speed.source === "gps" && speed.fallbackReason !== undefined;
-  const arrivalMs =
-    simulatedNowMs !== undefined && progress.remainingDurationSeconds !== undefined
-      ? simulatedNowMs + progress.remainingDurationSeconds * 1000
-      : progress.etaTimestamp;
-  const arrival = riding && arrivalMs !== undefined ? formatClockTime(arrivalMs) : "--:--";
   const phase =
     riding && progress.distanceToNextMetres !== undefined
       ? turnPhase(progress.distanceToNextMetres)
@@ -162,18 +151,6 @@ export function NavigationPanel({
           </>
         ) : (
           <p className="text-hud-md text-text-secondary">No instructions</p>
-        )}
-        {freeRide ? null : (
-          <p className="flex items-baseline gap-[0.5em] text-hud-sm leading-tight whitespace-nowrap text-text-secondary tabular-nums">
-            <span data-testid="stat-remaining">
-              {formatDuration(progress.remainingDurationSeconds)}
-              <span aria-hidden="true"> &middot; </span>
-              <span className="sr-only">, </span>
-              {remaining.value} {remaining.unit}
-            </span>
-            <span aria-hidden="true">&middot;</span>
-            <span data-testid="stat-eta">Arrive {arrival}</span>
-          </p>
         )}
       </div>
     </section>

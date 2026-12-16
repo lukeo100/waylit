@@ -71,6 +71,8 @@ function shadowProblems(layers: readonly ShadowLayer[]): string[] {
 const COMPONENT_FILL_ALLOWED: Record<string, string> = {
   "app/ride/page.tsx": "the screen root: its night colour sits behind the 3D canvas, never over it",
   "hud/HoldButton.tsx": "the hold progress fill, inside one 44 pixel button",
+  "hud/ArrivalPanel.tsx": "the route done fill, inside a bar a few pixels tall in the dock",
+  "hud/VehicleStatus.tsx": "the battery fill, inside a bar about 2.6em wide over the speed",
 };
 
 /** Where the rules above stop being enough: a gradient on an allowed selector, a band, a utility class. */

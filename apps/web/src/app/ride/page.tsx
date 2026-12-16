@@ -23,6 +23,8 @@ import { Dock } from "@/hud/Dock";
 import { HudFrame } from "@/hud/HudFrame";
 import { MediaPanel } from "@/hud/MediaPanel";
 import { Minimap } from "@/hud/Minimap";
+import { ArrivalPanel } from "@/hud/ArrivalPanel";
+import { batteryAtArrival } from "@/hud/arrival";
 import { NavigationPanel } from "@/hud/NavigationPanel";
 import { AttributionSlot, ScenePlaceholder } from "@/hud/SceneSlot";
 import { GpsNote } from "@/hud/GpsNote";
@@ -30,7 +32,8 @@ import { StartPrompt } from "@/hud/StartPrompt";
 import { StatusCluster } from "@/hud/StatusCluster";
 import { TripSummary } from "@/hud/TripSummary";
 import { VehiclePanel } from "@/hud/VehiclePanel";
-import { telemetryNote } from "@/hud/telemetry-note";
+import { VehicleStatus } from "@/hud/VehicleStatus";
+import { telemetryNote, type VehicleLink } from "@/hud/telemetry-note";
 import { POSITION_SOURCE } from "@/hud/sun-mode";
 import { useCreditsClearance } from "@/hud/use-credits-clearance";
 import {
@@ -94,6 +97,8 @@ export default function RidePage() {
   useVehicleSessionActive(vehicleController, !summary);
   // Bluetooth drops when the screen turns off, so the screen stays on while the scooter is linked.
   const vehicleLinked = vehicleSnapshot.status.state === "connected";
+  const vehicleLink: VehicleLink =
+    vehicleSnapshot.mode === "mock" ? "mock" : vehicleLinked ? "linked" : "not-linked";
   const wakeLock = useWakeLock(riding || vehicleLinked);
   // Go fullscreen from the Start trip tap (a user gesture), so the phone's system bars hide while
   // riding. It does nothing when the installed app is already fullscreen, and fails silently.
@@ -204,16 +209,18 @@ export default function RidePage() {
         <HudFrame
           navigation={
             summary ? undefined : (
-              <NavigationPanel
-                unit={speedUnit}
-                speed={snapshot.speed}
-                gpsSpeedMps={riding ? snapshot.gpsSpeedMps : undefined}
-                progress={snapshot.progress}
-                riding={riding}
-                note={telemetryNote(snapshot.telemetry, snapshot.trip, riding)}
-                simulatedNowMs={timeOverrideMs}
-                freeRide={freeRide}
-              />
+              <>
+                <VehicleStatus telemetry={snapshot.telemetry} link={vehicleLink} />
+                <NavigationPanel
+                  unit={speedUnit}
+                  speed={snapshot.speed}
+                  gpsSpeedMps={riding ? snapshot.gpsSpeedMps : undefined}
+                  progress={snapshot.progress}
+                  riding={riding}
+                  note={telemetryNote(snapshot.telemetry, snapshot.trip, riding)}
+                  freeRide={freeRide}
+                />
+              </>
             )
           }
           status={summary ? undefined : <StatusCluster nowMs={nowMs} online={online} />}
@@ -291,16 +298,27 @@ export default function RidePage() {
                     unit={speedUnit}
                     telemetry={snapshot.telemetry}
                     trip={snapshot.trip}
-                    guarded={snapshot.guarded}
+                  />
+                }
+                arrival={
+                  <ArrivalPanel
+                    unit={speedUnit}
+                    progress={snapshot.progress}
                     riding={riding}
+                    guarded={snapshot.guarded}
                     onEndTrip={actions.endTrip}
-                    link={
-                      vehicleSnapshot.mode === "mock"
-                        ? "mock"
-                        : vehicleLinked
-                          ? "linked"
-                          : "not-linked"
+                    destination={freeRide ? undefined : DEMO_ROUTE.destinationName}
+                    batteryAtArrival={
+                      riding && !freeRide
+                        ? batteryAtArrival(
+                            snapshot.telemetry?.batteryPercent,
+                            snapshot.telemetry?.rangeMetres,
+                            snapshot.progress.remainingDistanceMetres,
+                          )
+                        : undefined
                     }
+                    simulatedNowMs={timeOverrideMs}
+                    freeRide={freeRide}
                   />
                 }
               />
