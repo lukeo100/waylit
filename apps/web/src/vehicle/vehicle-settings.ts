@@ -180,3 +180,24 @@ export function vehicleActions(status: AdapterStatus, guarded: boolean): Vehicle
     hint: guarded && !unsupported ? VEHICLE_TEXT.whileRiding : undefined,
   };
 }
+
+/** Words for the raw readings panel in the Vehicle section (dev controls only). */
+export const CALIBRATION_TEXT = {
+  show: "Show raw readings",
+  hide: "Hide raw readings",
+  intro:
+    "Raw numbers from the scooter next to what Waylit makes of them. Compare with the scooter's own display, stationary, then copy the report into an issue.",
+  empty: "No readings yet. Connect to see them.",
+  dropped: "dropped",
+  copy: "Copy report",
+  copied: "Copied. The report has no device name or address in it.",
+  copyFailed: "Could not copy. Select the text below and copy it.",
+  columns: { register: "Register", bytes: "Bytes", raw: "Raw", reads: "Waylit reads" },
+  reportLabel: "Calibration report",
+} as const;
+
+/** Today's date as YYYY-MM-DD in the phone's own time zone, for the report header. */
+export function reportDate(now: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

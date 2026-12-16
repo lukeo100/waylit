@@ -30,3 +30,5 @@ export { ForbiddenFrameError, READ_TARGETS, isAllowedRequest } from "./guard";
 export { READ_REGISTER_LIST } from "./registers";
 export type { ReadRegister, RegisterKey } from "./registers";
 export type { AuthNeededReason } from "./session";
+export { CalibrationLog, describeRawRegister, formatCalibrationReport } from "./calibration";
+export type { RawReading } from "./calibration";

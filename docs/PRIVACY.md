@@ -20,3 +20,5 @@ These are saved in this browser's localStorage so they are remembered. None of t
 - `waylit:safety-notice-ack:v1`: that the first run safety notice was accepted.
 - `waylit:vehicle:v1`: Mock or MAX G3 (Bluetooth).
 - `waylit:g3:pairing:v1:` followed by the scooter's advertised Bluetooth name: the random pairing secret made on the phone when you pair a MAX G3. It stays on this phone only. Clearing the site's data removes it, and the scooter then has to be paired again.
+
+The raw readings panel for the MAX G3 (dev controls only) keeps the latest raw value of each scooter register in memory while the page is open, and stores nothing. Copy report only puts text on the clipboard when you tap it. That text holds register names, bytes and numbers, and never the scooter's name, its Bluetooth address, the pairing secret or a location.

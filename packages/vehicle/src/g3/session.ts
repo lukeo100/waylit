@@ -266,6 +266,9 @@ export class G3Session {
     const run = async (): Promise<Frame> => {
       if (this.closed) throw new SessionClosedError();
       const waiter = this.expect(matchKey);
+      // The link can close while the frame is still being written, which rejects the waiter
+      // before anything awaits it. Mark it handled here; the caller still gets the rejection.
+      waiter.catch(() => undefined);
       try {
         await this.transmit(frame);
       } catch (error) {

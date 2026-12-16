@@ -1,11 +1,14 @@
 import {
+  CalibrationLog,
   createG3Simulator,
+  formatCalibrationReport,
   createWebBluetoothAdapter,
   createWebBluetoothTransport,
   type AdapterStatus,
   type BleTransport,
   type BluetoothVehicleAdapter,
   type CredentialStore,
+  type RawReading,
   type RegisterKey,
   type VehicleAdapter,
 } from "@waylit/vehicle";
@@ -49,6 +52,17 @@ export interface VehicleController {
   forgetPairing(): void;
   /** False while the screen is hidden or the trip is over, so lost links are not chased. */
   setSessionActive(active: boolean): void;
+  /** The raw register readings for checking the scales. Only there while dev controls are on. */
+  readonly calibration?: CalibrationView;
+}
+
+/** Read only access to the raw register readings, for the calibration panel. */
+export interface CalibrationView {
+  /** Moves whenever a reading arrives or the readings are cleared. */
+  getVersion(): number;
+  readings(): readonly RawReading[];
+  /** The plain text report to copy. It holds no device name, address or pairing secret. */
+  report(date: string): string;
 }
 
 export interface VehicleControllerEnvironment {
@@ -59,6 +73,10 @@ export interface VehicleControllerEnvironment {
   readonly credentials: CredentialStore;
   /** Raw register values, for calibration in development builds only. */
   readonly onRawRegister?: (key: RegisterKey, payload: Uint8Array) => void;
+  /** Keeps the latest raw reading of each register for the calibration panel (dev controls). */
+  readonly calibrate?: boolean;
+  /** The clock for calibration readings. Defaults to Date.now. */
+  readonly now?: () => number;
 }
 
 const IDLE: AdapterStatus = { state: "idle" };
@@ -72,6 +90,15 @@ export function createVehicleController(env: VehicleControllerEnvironment): Vehi
   let sessionActive = true;
   let status: AdapterStatus = IDLE;
   let snapshot = buildSnapshot();
+  const now = env.now ?? Date.now;
+  const log = env.calibrate ? new CalibrationLog() : undefined;
+  const onRawRegister =
+    log || env.onRawRegister
+      ? (key: RegisterKey, payload: Uint8Array): void => {
+          log?.record(key, payload, now());
+          env.onRawRegister?.(key, payload);
+        }
+      : undefined;
 
   function buildSnapshot(): VehicleSnapshot {
     return { mode: resolved.mode, lockedByAddress: resolved.lockedByAddress, status };
@@ -105,7 +132,7 @@ export function createVehicleController(env: VehicleControllerEnvironment): Vehi
       credentials: simulator ? memoryCredentials() : env.credentials,
       isSessionActive: () => sessionActive,
       ...(simulator ? { displayName: "Ninebot MAX G3 (desk simulator)", adapterId: "g3-sim" } : {}),
-      ...(env.onRawRegister ? { onRawRegister: env.onRawRegister } : {}),
+      ...(onRawRegister ? { onRawRegister } : {}),
     });
     adapter = created;
     stopStatus = created.onStatusChange((next) => {
@@ -118,6 +145,8 @@ export function createVehicleController(env: VehicleControllerEnvironment): Vehi
   /** Applies the resolved mode: builds or removes the adapter and tells the ride. */
   function apply(): void {
     dropAdapter();
+    // Readings from one vehicle never sit next to readings from another.
+    log?.clear();
     status = supportStatus() ?? IDLE;
     if (resolved.mode === "mock") {
       for (const listener of adapterListeners) listener(undefined);
@@ -171,6 +200,19 @@ export function createVehicleController(env: VehicleControllerEnvironment): Vehi
       sessionActive = active;
       if (active) adapter?.retryNow();
     },
+    ...(log
+      ? {
+          calibration: {
+            getVersion: () => log.getVersion(),
+            readings: () => log.readings(),
+            report: (date: string) =>
+              formatCalibrationReport(log.readings(), {
+                simulated: resolved.mode === "g3sim",
+                date,
+              }),
+          },
+        }
+      : {}),
   };
 }
 
@@ -244,6 +286,7 @@ export function createBrowserVehicleController(devRaw = false): VehicleControlle
     credentials: browserCredentials(getStorage),
     ...(devRaw
       ? {
+          calibrate: true,
           onRawRegister: (key: RegisterKey, payload: Uint8Array) => {
             console.debug("g3 raw", key, Array.from(payload));
           },

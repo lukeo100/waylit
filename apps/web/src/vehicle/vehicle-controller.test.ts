@@ -111,6 +111,42 @@ describe("vehicle controller", () => {
     await controller.disconnect();
     expect(controller.getSnapshot().status.state).toBe("disconnected");
   }, 15_000);
+
+  it("has no calibration readings unless they are asked for", () => {
+    expect(make("?vehicle=g3sim").controller.calibration).toBeUndefined();
+    expect(createInertVehicleController().calibration).toBeUndefined();
+  });
+
+  it("logs raw readings from the simulator for the calibration panel and keeps the raw hook", async () => {
+    const m = memory();
+    const raw: string[] = [];
+    const controller = createVehicleController({
+      search: "?vehicle=g3sim",
+      storage: m.storage,
+      createTransport: unsupportedTransport,
+      credentials: memoryCredentials(),
+      calibrate: true,
+      onRawRegister: (key) => raw.push(key),
+    });
+    const calibration = controller.calibration;
+    expect(calibration?.readings()).toEqual([]);
+    const start = calibration?.getVersion() ?? 0;
+    await controller.connect();
+    await controller.pair();
+    await sleep(900);
+    const keys = calibration?.readings().map((reading) => reading.key) ?? [];
+    expect(keys).toContain("speed");
+    expect(keys).toContain("battery");
+    expect(raw).toContain("speed");
+    expect(calibration?.getVersion()).toBeGreaterThan(start);
+    const report = calibration?.report("2026-12-16") ?? "";
+    expect(report).toContain("desk simulator");
+    expect(report).toContain("speed (rSpeed, 0x57)");
+    expect(report).not.toContain("NB-");
+    await controller.disconnect();
+    // The last readings stay after the link ends, so they can still be copied.
+    expect(calibration?.readings().length).toBeGreaterThan(0);
+  }, 15_000);
 });
 
 describe("credentials", () => {

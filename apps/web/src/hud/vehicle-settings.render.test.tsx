@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { AdapterStatus } from "@waylit/vehicle";
-import { createInertVehicleController, type VehicleSnapshot } from "@/vehicle/vehicle-controller";
+import { CalibrationLog, formatCalibrationReport, type AdapterStatus } from "@waylit/vehicle";
+import {
+  createInertVehicleController,
+  type CalibrationView,
+  type VehicleController,
+  type VehicleSnapshot,
+} from "@/vehicle/vehicle-controller";
 import { mapSettingsModel } from "@/map/map-settings";
+import { CalibrationPanel } from "./CalibrationPanel";
 import { MapSettingsSheet } from "./MapSettings";
 import { VehicleSettings } from "./VehicleSettings";
 
@@ -130,5 +136,61 @@ describe("settings sheet slot", () => {
     expect(out.indexOf('data-testid="fx-choice"')).toBeLessThan(
       out.indexOf('data-testid="vehicle-settings"'),
     );
+  });
+});
+
+describe("Raw readings panel", () => {
+  const log = new CalibrationLog();
+  log.record("speed", Uint8Array.from([0x10, 0x27]), 1);
+  log.record("battery", Uint8Array.from([0x52, 0x00]), 1);
+  const calibration: CalibrationView = {
+    getVersion: () => log.getVersion(),
+    readings: () => log.readings(),
+    report: (date) => formatCalibrationReport(log.readings(), { simulated: true, date }),
+  };
+  const withCalibration: VehicleController = { ...controller, calibration };
+
+  it("is not there without dev controls", () => {
+    expect(html({})).not.toContain('data-testid="vehicle-calibration"');
+  });
+
+  it("sits closed under the buttons for the scooter, and not for the mock", () => {
+    const render = (mode: VehicleSnapshot["mode"]) =>
+      renderToStaticMarkup(
+        <VehicleSettings
+          snapshot={{ mode, lockedByAddress: false, status: { state: "idle" } }}
+          controller={withCalibration}
+          guarded={false}
+        />,
+      );
+    const out = render("g3sim");
+    expect(out).toContain('data-testid="calibration-toggle"');
+    expect(out).toContain("Show raw readings");
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).not.toContain('data-testid="calibration-table"');
+    expect(render("mock")).not.toContain('data-testid="vehicle-calibration"');
+  });
+
+  it("shows bytes, raw numbers and what Waylit reads, with dropped values in amber", () => {
+    const out = renderToStaticMarkup(<CalibrationPanel calibration={calibration} initiallyOpen />);
+    expect(out).toContain('data-testid="calibration-row-speed"');
+    expect(out).toContain("10 27");
+    expect(out).toContain("10000");
+    expect(out).toContain("dropped");
+    expect(out).toContain("text-caution");
+    expect(out).toContain("82 percent");
+    expect(out).toContain('data-testid="calibration-copy"');
+    expect(out).toContain("min-h-11");
+    expect(out).not.toContain("text-danger");
+  });
+
+  it("says there is nothing yet before the scooter answers", () => {
+    const empty: CalibrationView = {
+      getVersion: () => 0,
+      readings: () => [],
+      report: () => "",
+    };
+    const out = renderToStaticMarkup(<CalibrationPanel calibration={empty} initiallyOpen />);
+    expect(out).toContain('data-testid="calibration-empty"');
   });
 });

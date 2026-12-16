@@ -9,6 +9,7 @@ import {
   type StatusTone,
   type VehicleChoice,
 } from "@/vehicle/vehicle-settings";
+import { CalibrationPanel } from "./CalibrationPanel";
 import { Segmented } from "./MapSettings";
 
 const TARGET = "min-h-11 min-w-11";
@@ -31,7 +32,8 @@ interface VehicleSettingsProps {
  * The Vehicle section of the settings sheet. Mock is the default and needs nothing. MAX G3
  * (Bluetooth) shows a quiet state line, a Connect button that runs straight from the tap (the
  * browser only shows the Bluetooth chooser from a tap), and plain notes: reads only, keep the
- * screen on, close the official app, pairing is unverified. Amber means something needs
+ * screen on, close the official app, pairing is unverified. With dev controls on, a closed
+ * raw readings panel sits under the buttons for checking the scales. Amber means something needs
  * attention, red only a real error, and a browser that cannot do Bluetooth gets a plain message
  * and a disabled button.
  */
@@ -142,6 +144,9 @@ export function VehicleSettings({ snapshot, controller, guarded }: VehicleSettin
             >
               {actions.hint}
             </p>
+          ) : null}
+          {controller.calibration ? (
+            <CalibrationPanel calibration={controller.calibration} />
           ) : null}
         </>
       ) : null}

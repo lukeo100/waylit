@@ -6,6 +6,7 @@ import {
   describeVehicleStatus,
   parseStoredVehicle,
   parseVehicleParam,
+  reportDate,
   readStoredVehicle,
   resolveVehicle,
   vehicleActions,
@@ -166,5 +167,11 @@ describe("words", () => {
     const all = JSON.stringify(VEHICLE_TEXT);
     expect(all).not.toMatch(/[\u2013\u2014]/);
     expect(all).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+});
+
+describe("reportDate", () => {
+  it("gives the phone's own date as YYYY-MM-DD", () => {
+    expect(reportDate(new Date(2026, 11, 6, 23, 59))).toBe("2026-12-06");
   });
 });
