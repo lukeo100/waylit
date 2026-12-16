@@ -6,6 +6,7 @@ import type { TripReading, VehicleTelemetry } from "@waylit/vehicle";
 import { HOLD_TO_END_MS } from "@/ride/guard";
 import { HoldButton } from "./HoldButton";
 import { BatteryIcon } from "./icons";
+import { batteryLabel, type VehicleLink } from "./telemetry-note";
 
 interface VehiclePanelProps {
   /** Live telemetry, or undefined when none has arrived or it has gone stale. */
@@ -14,6 +15,8 @@ interface VehiclePanelProps {
   readonly guarded: boolean;
   readonly riding: boolean;
   readonly onEndTrip: () => void;
+  /** How the vehicle is linked. The mock is the default. */
+  readonly link?: VehicleLink;
 }
 
 const LOW_BATTERY_PERCENT = 20;
@@ -25,10 +28,21 @@ const LOW_BATTERY_PERCENT = 20;
  * range show dashes, and the trip counters carry on from GPS (the note for that is under the
  * speed).
  *
+ * Under the battery a quiet label says what the numbers come from: the riding mode for a linked
+ * scooter, "Mock data" for the mock and "Not linked" for a scooter that is chosen but not
+ * connected.
+ *
  * End trip is the only red on the screen: a dark red fill, a muted red outline and soft red
  * text. Above the guard speed it needs a hold, and its caption says so.
  */
-export function VehiclePanel({ telemetry, trip, guarded, riding, onEndTrip }: VehiclePanelProps) {
+export function VehiclePanel({
+  telemetry,
+  trip,
+  guarded,
+  riding,
+  onEndTrip,
+  link = "mock",
+}: VehiclePanelProps) {
   const battery = formatPercent(telemetry?.batteryPercent);
   const range = formatRange(telemetry?.rangeMetres);
   const distance = formatDistance(trip.distanceMetres);
@@ -51,13 +65,22 @@ export function VehiclePanel({ telemetry, trip, guarded, riding, onEndTrip }: Ve
           >
             <BatteryIcon percent={batteryPercent} low={low} size="100%" />
           </span>
-          <p
-            data-testid="battery-value"
-            className={`text-hud-dock leading-none font-semibold whitespace-nowrap tabular-nums ${low ? "text-caution" : "text-text"}`}
-          >
-            {battery.value}
-            <span className="text-hud-sm font-medium text-text-secondary">{battery.unit}</span>
-          </p>
+          <div className="min-w-0 leading-none">
+            <p
+              data-testid="battery-value"
+              className={`text-hud-dock leading-none font-semibold whitespace-nowrap tabular-nums ${low ? "text-caution" : "text-text"}`}
+            >
+              {battery.value}
+              <span className="text-hud-sm font-medium text-text-secondary">{battery.unit}</span>
+            </p>
+            <p
+              data-testid="vehicle-link"
+              data-link={link}
+              className="mt-[0.5dvh] max-w-[9ch] truncate text-hud-sm leading-none text-text-muted"
+            >
+              {batteryLabel(link, telemetry)}
+            </p>
+          </div>
         </div>
         <Stat label="Range" testId="range-value">
           {range.value} <span className="text-hud-sm font-medium">{range.unit}</span>

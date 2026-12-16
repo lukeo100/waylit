@@ -290,6 +290,13 @@ export default function RidePage() {
                     guarded={snapshot.guarded}
                     riding={riding}
                     onEndTrip={actions.endTrip}
+                    link={
+                      vehicleSnapshot.mode === "mock"
+                        ? "mock"
+                        : vehicleLinked
+                          ? "linked"
+                          : "not-linked"
+                    }
                   />
                 }
               />

@@ -15,7 +15,7 @@ import { TripSummary } from "./TripSummary";
 import { VehiclePanel } from "./VehiclePanel";
 import { HoldButton } from "./HoldButton";
 import { HudFrame } from "./HudFrame";
-import { telemetryNote } from "./telemetry-note";
+import { batteryLabel, telemetryNote } from "./telemetry-note";
 import { formatClockTime } from "./time";
 import { DevControls } from "./DevControls";
 import { DEFAULT_SUN_POSITION, computeDaylight } from "./daylight";
@@ -86,6 +86,58 @@ describe("riding screen components", () => {
     expect(telemetryNote(undefined, { ...snapshot.trip, distanceSource: "vehicle" }, true)).toBe(
       "No scooter data. Using GPS.",
     );
+  });
+
+  it("passes on scooter error and warning codes in the amber note, error first", () => {
+    const { snapshot } = ridingSnapshot();
+    const base = snapshot.telemetry!;
+    expect(telemetryNote({ ...base, warningCodes: ["0x0003"] }, snapshot.trip, true)).toBe(
+      "Scooter warning 0x0003.",
+    );
+    expect(
+      telemetryNote(
+        { ...base, errorCodes: ["0x000e"], warningCodes: ["0x0003"] },
+        snapshot.trip,
+        true,
+      ),
+    ).toBe("Scooter error 0x000e. Check the scooter.");
+    expect(
+      telemetryNote({ ...base, errorCodes: ["0x000e"] }, snapshot.trip, false),
+    ).toBeUndefined();
+    expect(telemetryNote({ ...base, errorCodes: [] }, snapshot.trip, true)).toBeUndefined();
+  });
+
+  it("labels the battery with where the numbers come from", () => {
+    const { snapshot } = ridingSnapshot();
+    expect(batteryLabel("mock", snapshot.telemetry)).toBe("Mock data");
+    expect(batteryLabel("not-linked", snapshot.telemetry)).toBe("Not linked");
+    expect(batteryLabel("linked", { ...snapshot.telemetry!, ridingMode: "Eco" })).toBe("Eco");
+    expect(batteryLabel("linked", { ...snapshot.telemetry!, ridingMode: undefined })).toBe(
+      "Scooter",
+    );
+    expect(batteryLabel("linked", undefined)).toBe("Scooter");
+    const html = renderToStaticMarkup(
+      <VehiclePanel
+        telemetry={snapshot.telemetry}
+        trip={snapshot.trip}
+        guarded={false}
+        riding
+        onEndTrip={noop}
+        link="not-linked"
+      />,
+    );
+    expect(html).toContain('data-link="not-linked"');
+    expect(html).toContain("Not linked");
+    const mock = renderToStaticMarkup(
+      <VehiclePanel
+        telemetry={snapshot.telemetry}
+        trip={snapshot.trip}
+        guarded={false}
+        riding
+        onEndTrip={noop}
+      />,
+    );
+    expect(mock).toContain("Mock data");
   });
 
   it("vehicle dashboard shows battery, range, trip and an End trip button", () => {
