@@ -13,4 +13,10 @@ Waylit has no backend and no accounts, and it does not collect data about you.
 
 ## Saved settings
 
-The map, effect, position source and ground height choices are saved in this browser's localStorage so they are remembered. They contain no location.
+These are saved in this browser's localStorage so they are remembered. None of them contains a location.
+
+- `waylit:map-settings:v1`: the map, the hologram effect level for each map, the position source and the ground height.
+- `waylit:sun-mode:v1`: whether the scene light follows the phone clock or the real sun.
+- `waylit:safety-notice-ack:v1`: that the first run safety notice was accepted.
+- `waylit:vehicle:v1`: Mock or MAX G3 (Bluetooth).
+- `waylit:g3:pairing:v1:` followed by the scooter's advertised Bluetooth name: the random pairing secret made on the phone when you pair a MAX G3. It stays on this phone only. Clearing the site's data removes it, and the scooter then has to be paired again.

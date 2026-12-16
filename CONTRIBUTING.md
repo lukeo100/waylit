@@ -1,6 +1,6 @@
 # Contributing to Waylit
 
-Thanks for helping. Waylit is open source under the Apache License 2.0 and is built for everyone who rides, not just its maintainer. The project is pre-alpha, so some things below describe how it will work as code lands.
+Thanks for helping. Waylit is open source under the Apache License 2.0 and is built for everyone who rides, not just its maintainer. The project is pre-alpha, so expect rough edges and changes between versions.
 
 ## Ways to help
 

@@ -48,7 +48,7 @@ Treat all of these as open until tested on a real G3.
 
 The simulator is a pretend scooter behind a fake Bluetooth link. The real frame parser, crypto, guard and adapter all run against it. It proves the code is consistent with itself, not that a real G3 agrees.
 
-1. Open `/ride?vehicle=g3sim` on the A35 (Chrome) or on a desktop. Add `&dev=1` to see the dev controls.
+1. Open `/ride?vehicle=g3sim` in Chrome on an Android phone or on a desktop. Add `&dev=1` to see the dev controls.
 2. Tap the layers button beside the minimap. Scroll the sheet to the Vehicle section. It says "Desk simulator. No real scooter is used."
 3. Tap Connect. The state line turns amber: "This phone is not paired with the scooter yet." The simulated scooter holds no pairing yet.
 4. Tap Pair this phone. About three seconds later the state is "Connected". (The simulator answers "pending" once first, like a scooter that waits for a button press.)
@@ -65,7 +65,7 @@ nRF Connect for Mobile (Nordic Semiconductor, free) shows what the scooter expos
 2. Connect. Check the service list for `6e400001-0000-0000-006e-696e65626f74`. Under it, check a characteristic ending `0002` (write) and one ending `0004` (notify), and note their properties.
 3. Turn on notifications for `0004` only (the bell icon). Do not write to anything. Do not open other services.
 4. Note the MTU nRF Connect reports, and whether the connection stayed up for a minute.
-5. Disconnect. Write the findings in the Run Log. Do not post screenshots that show the device name or address in public.
+5. Disconnect. Write the findings in an issue. Do not post screenshots that show the device name or address in public.
 
 ### 3. The real G3
 
@@ -78,14 +78,14 @@ Risks first. You accept all of these before you try:
 5. **Riding with a phone.** Test stationary only. Mount the phone, and follow the road rules above.
 6. **Bluetooth quirks.** Only one phone can usually be connected. A screen that turns off drops the link. A drop mid ride falls back to GPS speed and, after retries, asks for a tap.
 
-Steps, with the scooter stationary and switched on, in Chrome on the A35 over the HTTPS dev site:
+Steps, with the scooter stationary and switched on, in Chrome on an Android phone over your own HTTPS deployment:
 
 1. Force stop the official Segway app. Switch Bluetooth on.
 2. Open `/ride?dev=1`. Tap the layers button, scroll to Vehicle and choose MAX G3 (Bluetooth).
 3. Tap Connect. Pick the device whose name starts with "NB" in the browser chooser.
 4. If the state says it needs pairing, decide whether to go on. To go on, tap Pair this phone and press the scooter's button if it asks. The state line tells you what happened. If it reports "pairing timed out" or "did not accept", stop there.
 5. If it connects, compare against the scooter's own display with the scooter stationary: battery percent, trip distance, range and the riding mode. Speed should read 0.
-6. To check the scales, connect Chrome to the phone over USB (`chrome://inspect`), open the console and read the `g3 raw` lines (development builds and `?dev=1` only). Each shows a register name and its raw bytes, low byte first. Compare with the display and send the pairs in the Run Log. They are the only way to fix the unit guesses.
+6. To check the scales, connect Chrome to the phone over USB (`chrome://inspect`), open the console and read the `g3 raw` lines (development builds and `?dev=1` only). Each shows a register name and its raw bytes, low byte first. Compare with the display and post the pairs in an issue (without the device name or address). They are the only way to fix the unit guesses.
 7. Only with the scooter held safely off the ground, or with a helper walking it, check that speed rises and falls with the wheel. Do not do this while riding.
 8. Turn the scooter off. The state should go to "Link lost", the speed should fall back to GPS, and after the retries it should say "Tap Connect to try again".
 9. If anything looks wrong, tap Disconnect, and use Forget pairing in the Vehicle section if you want this phone to drop its stored pairing.
