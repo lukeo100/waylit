@@ -2,7 +2,7 @@
 
 Open source 3D navigation for electric scooters and bicycles.
 
-> **Status: pre-alpha.** The installable PWA, the riding screen with a simulated ride and mock vehicle data, and the 3D view (a MapLibre fallback with no key, or Google Photorealistic 3D Tiles with your own Cesium ion token) are in place. Real GPS, routing and vehicle connections are not built yet, see the [roadmap](docs/ROADMAP.md).
+> **Status: pre-alpha.** The installable PWA, the riding screen with a simulated ride and mock vehicle data, and the 3D view (a MapLibre fallback with no key, or Google Photorealistic 3D Tiles with your own Cesium ion token) are in place, along with live phone GPS for a free ride and a read-only Bluetooth adapter for the Segway Ninebot MAX G3 (simulator and mock vehicle stay the defaults, and neither live path has been tested on a real phone or scooter yet). Routing is not built yet, see the [roadmap](docs/ROADMAP.md).
 
 ## What it is
 
