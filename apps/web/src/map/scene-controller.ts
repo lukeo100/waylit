@@ -1,4 +1,4 @@
-import { bearingDegrees, type LatLng, type Route } from "@waylit/core";
+import { bearingDegrees, type LatLng, type Route, type SpeedUnit } from "@waylit/core";
 import {
   FollowCamera,
   type FxLevel,
@@ -161,6 +161,11 @@ export class MapSceneController {
     this.camera.snapTo(fix, this.options.now());
     this.guide?.reset();
     this.sessionAlong = undefined;
+  }
+
+  /** The rider's unit, for the countdown over the turn beacon. */
+  setSpeedUnit(unit: SpeedUnit): void {
+    this.guide?.setSpeedUnit(unit);
   }
 
   setLighting(lighting: SceneLighting): void {

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_SPEED_UNIT,
   averageSpeedKmh,
   formatDistance,
+  formatSpeed,
+  isSpeedUnit,
+  speedIn,
+  speedUnitLabel,
+  speedUnitWords,
   formatDuration,
   formatPercent,
   formatRange,
@@ -64,5 +70,54 @@ describe("HUD formatting", () => {
   it("works out average speed and survives zero time", () => {
     expect(averageSpeedKmh(5000, 900)).toBeCloseTo(20, 6);
     expect(averageSpeedKmh(5000, 0)).toBe(0);
+  });
+});
+
+describe("speed units", () => {
+  it("defaults to km/h and metres, and mph swaps speed and distance only", () => {
+    expect(formatSpeed(6.4)).toEqual({ value: "23", unit: "km/h" });
+    expect(formatSpeed(6.4, "kmh")).toEqual({ value: "23", unit: "km/h" });
+    // 6.4 m/s is 14.3 mph.
+    expect(formatSpeed(6.4, "mph")).toEqual({ value: "14", unit: "mph" });
+    expect(formatSpeed(undefined, "mph")).toEqual({ value: "--", unit: "mph" });
+    expect(formatSpeed(-1, "mph").value).toBe("0");
+    expect(speedIn(10, "kmh")).toBeCloseTo(36);
+    expect(speedIn(10, "mph")).toBeCloseTo(22.369, 2);
+  });
+
+  it("names the units for the HUD and for screen readers", () => {
+    expect(speedUnitLabel("kmh")).toBe("km/h");
+    expect(speedUnitLabel("mph")).toBe("mph");
+    expect(speedUnitWords("kmh")).toBe("kilometres per hour");
+    expect(speedUnitWords("mph")).toBe("miles per hour");
+    expect(DEFAULT_SPEED_UNIT).toBe("kmh");
+    expect(isSpeedUnit("mph")).toBe(true);
+    expect(isSpeedUnit("kmh")).toBe(true);
+    expect(isSpeedUnit("km/h")).toBe(false);
+    expect(isSpeedUnit(undefined)).toBe(false);
+  });
+
+  it("counts down in feet under a tenth of a mile, then in miles", () => {
+    expect(formatDistance(0, "mph")).toEqual({ value: "0", unit: "ft" });
+    // 20 m is 65.6 ft, to the nearest 10.
+    expect(formatDistance(20, "mph")).toEqual({ value: "70", unit: "ft" });
+    // 100 m is 328 ft, to the nearest 50.
+    expect(formatDistance(100, "mph")).toEqual({ value: "350", unit: "ft" });
+    // 161 m is just over a tenth of a mile.
+    expect(formatDistance(161, "mph")).toEqual({ value: "0.1", unit: "mi" });
+    expect(formatDistance(1609.344 * 4.9, "mph")).toEqual({ value: "4.9", unit: "mi" });
+    expect(formatDistance(1609.344 * 22, "mph")).toEqual({ value: "22", unit: "mi" });
+    expect(formatDistance(undefined, "mph")).toEqual({ value: "--", unit: "ft" });
+    // The metric default is unchanged.
+    expect(formatDistance(100)).toEqual({ value: "100", unit: "m" });
+  });
+
+  it("gives trip distance and range in miles when asked", () => {
+    expect(formatTripDistance(1609.344, "mph")).toEqual({ value: "1.00", unit: "mi" });
+    expect(formatTripDistance(1609.344 * 12.34, "mph")).toEqual({ value: "12.3", unit: "mi" });
+    expect(formatTripDistance(undefined, "mph")).toEqual({ value: "--", unit: "mi" });
+    expect(formatRange(40_000, "mph")).toEqual({ value: "25", unit: "mi" });
+    expect(formatRange(40_000)).toEqual({ value: "40", unit: "km" });
+    expect(formatRange(undefined, "mph")).toEqual({ value: "--", unit: "mi" });
   });
 });

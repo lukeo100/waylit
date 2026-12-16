@@ -95,7 +95,10 @@ describe("map settings sheet", () => {
     const html = sheet(model({ search: "?map=fallback&fx=low&gps=sim" }));
     expect(html).toContain('data-testid="map-locked"');
     expect(html).toContain('data-testid="fx-locked"');
-    const radios = html.match(/<button[^>]*role="radio"[^>]*>/g) ?? [];
+    // Speed units are never set by the address, so only the map, effect and position lock.
+    const radios = (html.match(/<button[^>]*role="radio"[^>]*>/g) ?? []).filter(
+      (radio) => !/data-value="(kmh|mph)"/.test(radio),
+    );
     expect(radios.length).toBe(7);
     for (const radio of radios) expect(radio).toContain('disabled=""');
     const free = sheet(model({}));
@@ -107,6 +110,49 @@ describe("map settings sheet", () => {
     const html = sheet(model({}));
     expect(html).toContain("var(--wl-credits-clearance");
     expect(html).not.toMatch(/danger|text-red|bg-red/);
+  });
+});
+
+describe("speed units and grouping in the settings sheet", () => {
+  it("offers km/h and mph with km/h as the default, and says Celsius stays", () => {
+    const html = sheet(model({}));
+    expect(html).toContain('data-testid="units-choice"');
+    expect(html).toMatch(/aria-checked="true"[^>]*data-value="kmh"/);
+    expect(html).toContain("Temperature is always in Celsius.");
+    expect(html).not.toMatch(/Fahrenheit|&deg;F|°F/);
+  });
+
+  it("shows the saved mph choice and sends a change of unit", () => {
+    const changes: Settings[] = [];
+    const html = renderToStaticMarkup(
+      <MapSettingsSheet
+        model={model({})}
+        speedUnit="mph"
+        onChange={(patch) => changes.push(patch)}
+        onClose={() => undefined}
+      />,
+    );
+    expect(html).toMatch(/aria-checked="true"[^>]*data-value="mph"/);
+  });
+
+  it("puts units, map and effect first, then position, then the extra sections", () => {
+    const html = renderToStaticMarkup(
+      <MapSettingsSheet
+        model={model({})}
+        onChange={() => undefined}
+        onClose={() => undefined}
+        sections={<p data-testid="extra-section">Vehicle</p>}
+      />,
+    );
+    const at = (id: string) => html.indexOf(`data-testid="${id}"`);
+    expect(at("units-choice")).toBeGreaterThan(-1);
+    expect(at("units-choice")).toBeLessThan(at("map-choice"));
+    expect(at("map-choice")).toBeLessThan(at("fx-choice"));
+    expect(at("fx-choice")).toBeLessThan(at("gps-choice"));
+    expect(at("gps-choice")).toBeLessThan(at("extra-section"));
+    expect(html.match(/data-testid="settings-divider"/g)?.length).toBe(3);
+    const bare = sheet(model({}));
+    expect(bare.match(/data-testid="settings-divider"/g)?.length).toBe(2);
   });
 });
 

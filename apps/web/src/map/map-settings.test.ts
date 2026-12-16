@@ -273,3 +273,12 @@ describe("selectionForStart", () => {
     expect(selectionForStart(fallback, true)).toBe(fallback);
   });
 });
+
+describe("saved speed unit", () => {
+  it("keeps km/h or mph and drops anything else", () => {
+    expect(parseMapSettings(JSON.stringify({ speedUnit: "mph" }))).toEqual({ speedUnit: "mph" });
+    expect(parseMapSettings(JSON.stringify({ speedUnit: "kmh" }))).toEqual({ speedUnit: "kmh" });
+    expect(parseMapSettings(JSON.stringify({ speedUnit: "knots" }))).toEqual({});
+    expect(parseMapSettings(JSON.stringify({ speedUnit: 3 }))).toEqual({});
+  });
+});

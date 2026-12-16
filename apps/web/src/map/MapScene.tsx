@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DEMO_ROUTE, type LatLng, type Route } from "@waylit/core";
+import { DEFAULT_SPEED_UNIT, DEMO_ROUTE, type LatLng, type Route } from "@waylit/core";
 import {
   DEMO_ROUTE_GROUND_ELLIPSOID_METRES,
   LiveGroundEstimator,
@@ -186,6 +186,7 @@ export function MapScene({
     controllerRef.current = next;
     next.setLighting(sceneLightingFrom(latest.current.daylight));
     next.setActivity(ACTIVITY[latest.current.phase]);
+    next.setSpeedUnit(latest.current.settings.speedUnit ?? DEFAULT_SPEED_UNIT);
     // Start on the next tick, so React's development double mount cancels before any request.
     const timer = window.setTimeout(() => {
       void next.start();
@@ -252,6 +253,11 @@ export function MapScene({
   useEffect(() => {
     controllerRef.current?.setLighting(sceneLightingFrom(daylight));
   }, [daylight]);
+
+  // The rider's unit, for the countdown over the turn beacon.
+  useEffect(() => {
+    controllerRef.current?.setSpeedUnit(settings.speedUnit ?? DEFAULT_SPEED_UNIT);
+  }, [settings.speedUnit]);
 
   // A note shows for a while and then goes, unless this is a development screen.
   const note = state?.note;

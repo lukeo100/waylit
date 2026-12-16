@@ -1,15 +1,23 @@
-import { formatDuration, formatTripDistance } from "@waylit/core";
+import {
+  DEFAULT_SPEED_UNIT,
+  formatDuration,
+  formatTripDistance,
+  speedIn,
+  speedUnitLabel,
+  type SpeedUnit,
+} from "@waylit/core";
 import type { TripSummary as TripSummaryData } from "@/ride/ride-session";
 
 interface TripSummaryProps {
   readonly summary: TripSummaryData;
   readonly onStartNew: () => void;
+  readonly unit?: SpeedUnit;
 }
 
 /** Shown after End trip: distance, duration and average speed, and a way to start again. */
-export function TripSummary({ summary, onStartNew }: TripSummaryProps) {
-  const distance = formatTripDistance(summary.distanceMetres);
-  const average = Math.round(summary.averageSpeedKmh);
+export function TripSummary({ summary, onStartNew, unit = DEFAULT_SPEED_UNIT }: TripSummaryProps) {
+  const distance = formatTripDistance(summary.distanceMetres, unit);
+  const average = Math.round(speedIn(summary.averageSpeedKmh / 3.6, unit));
 
   return (
     <div className="absolute inset-0 z-30 grid place-items-center pt-[var(--wl-safe-top)] pr-[max(1.5rem,var(--wl-safe-right))] pb-[var(--wl-safe-bottom)] pl-[max(1.5rem,var(--wl-safe-left))]">
@@ -36,7 +44,7 @@ export function TripSummary({ summary, onStartNew }: TripSummaryProps) {
           />
           <SummaryStat
             label="Average speed"
-            value={`${average} km/h`}
+            value={`${average} ${speedUnitLabel(unit)}`}
             testId="summary-average-speed"
           />
         </dl>

@@ -11,6 +11,7 @@ import {
   type LocalMetres,
   type ProgressModel,
   type Route,
+  type SpeedUnit,
 } from "@waylit/core";
 import { CORRIDOR_RAIL_METRES, CORRIDOR_WIDTH_METRES, pulse01 } from "./holo";
 import { BEACON_HEIGHT_METRES } from "./holo-model";
@@ -176,6 +177,12 @@ export class RouteGuide {
   private readonly model: ProgressModel;
   private readonly options: Required<RouteGuideOptions>;
   private hintMetres: number | undefined;
+  private unit: SpeedUnit = "kmh";
+
+  /** The unit the beacon countdown is written in: metres and kilometres, or feet and miles. */
+  setSpeedUnit(unit: SpeedUnit): void {
+    this.unit = unit;
+  }
 
   constructor(route: Route, options: RouteGuideOptions = {}) {
     this.options = { ...DEFAULTS, ...options };
@@ -233,7 +240,7 @@ export class RouteGuide {
         sessionAlongMetres !== undefined && Number.isFinite(sessionAlongMetres)
           ? sessionAlongMetres
           : along;
-      const turn = nextTurn(this.model, turnAlong);
+      const turn = nextTurn(this.model, turnAlong, undefined, this.unit);
       if (turn && turn.phase !== "far") {
         const position = locateAlongRoute(this.model.index, turn.atMetres).position;
         beacon = {

@@ -39,15 +39,21 @@ export type { GpsDistanceOptions } from "./gps-distance";
 export {
   MISSING_VALUE,
   averageSpeedKmh,
+  DEFAULT_SPEED_UNIT,
   formatDistance,
   formatDuration,
+  formatSpeed,
+  isSpeedUnit,
+  speedIn,
+  speedUnitLabel,
+  speedUnitWords,
   formatPercent,
   formatRange,
   formatSpeedKmh,
   formatStopwatch,
   formatTripDistance,
 } from "./format";
-export type { FormattedValue } from "./format";
+export type { FormattedValue, SpeedUnit } from "./format";
 export { DEMO_ROUTE, DEMO_ROUTE_FEATURE, DEMO_ROUTE_INSTRUCTIONS } from "./demo-route";
 export { AlphaBetaFilter, AngleLowPassFilter, LowPassFilter, PositionSmoother } from "./smoothing";
 export type { PositionSmootherOptions } from "./smoothing";

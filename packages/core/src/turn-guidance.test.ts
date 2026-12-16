@@ -120,6 +120,14 @@ describe("nextTurn on the demo route", () => {
     expect(nextTurn(model, end)).toEqual(past);
   });
 
+  it("writes the countdown in feet and miles when the rider picks mph", () => {
+    const end = model.index.totalMetres;
+    const turn = nextTurn(model, end - 30, undefined, "mph")!;
+    expect(turn.unit).toBe("ft");
+    expect(turn.label).toBe(`${turn.value} ft`);
+    expect(nextTurn(model, end - 30)!.unit).toBe("m");
+  });
+
   it("clamps a negative or huge distance along", () => {
     expect(nextTurn(model, -50)?.atMetres).toBe(nextTurn(model, 0)?.atMetres);
     expect(nextTurn(model, 1e9)?.direction).toBe("arrive");

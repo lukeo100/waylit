@@ -1,3 +1,4 @@
+import { isSpeedUnit, type SpeedUnit } from "@waylit/core";
 import {
   fxLevelIsFromAddress,
   parseFxLevel,
@@ -51,6 +52,8 @@ export interface MapSettings {
    * phone gives a reliable altitude. Undefined means the demo route's constant.
    */
   readonly groundMetres?: number | undefined;
+  /** The rider's speed unit. Undefined means km/h, the default in Australia. */
+  readonly speedUnit?: SpeedUnit;
 }
 
 export const MAP_SETTINGS_STORAGE_KEY = "waylit:map-settings:v1";
@@ -84,12 +87,14 @@ export function parseMapSettings(raw: string | null | undefined): MapSettings {
       ground <= GROUND_RANGE_METRES.max
         ? ground
         : undefined;
+    const speedUnit = isSpeedUnit(record["speedUnit"]) ? record["speedUnit"] : undefined;
     return {
       ...(map ? { map } : {}),
       ...(fxGoogle ? { fxGoogle } : {}),
       ...(fxFallback ? { fxFallback } : {}),
       ...(gps ? { gps } : {}),
       ...(groundMetres !== undefined ? { groundMetres } : {}),
+      ...(speedUnit ? { speedUnit } : {}),
     };
   } catch {
     return {};
@@ -292,6 +297,9 @@ export const MAP_SETTINGS_TEXT = {
   fxLowered:
     "Lowered to {level} because the frame rate was low. It will not go back up on its own.",
   fxLocked: "The address sets the effect (?fx=). Remove it to change it here.",
+  unitsLabel: "Speed units",
+  unitsHint:
+    "Distances follow: metres and kilometres, or feet and miles. Temperature is always in Celsius.",
 } as const;
 
 /** The sheet closes by itself the moment the speed guard turns on, so it can never stay open. */

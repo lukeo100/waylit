@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { DEFAULT_SPEED_UNIT, type SpeedUnit } from "@waylit/core";
 import type { FxLevel, MapChoice } from "@waylit/map-provider";
 import { GROUND_RANGE_METRES } from "@/map/map-settings";
 import { HOLD_TO_PRESS_MS } from "@/ride/guard";
@@ -16,6 +17,16 @@ import { CloseIcon, LayersIcon } from "./icons";
 
 /** The least a touch target is allowed to be, 44 pixels (2.75rem). */
 const TARGET = "min-h-11 min-w-11";
+
+const UNIT_OPTIONS: readonly Option<SpeedUnit>[] = [
+  { value: "kmh", label: "km/h" },
+  { value: "mph", label: "mph" },
+];
+
+/** A hairline between the groups of the sheet. */
+function Divider() {
+  return <hr data-testid="settings-divider" className="border-0 border-t border-glass-border" />;
+}
 
 interface Option<T extends string> {
   readonly value: T;
@@ -108,11 +119,14 @@ interface SheetProps {
   readonly id?: string;
   /** Extra sections for the bottom of the sheet, such as the Vehicle section. */
   readonly sections?: ReactNode;
+  /** The rider's speed unit. km/h when they never chose. */
+  readonly speedUnit?: SpeedUnit;
 }
 
 /**
- * The settings sheet: the map (Google 3D tiles or the fallback map) and the hologram screen
- * effect (off, low, high). Glass like the dock, one cyan accent, nothing red. It is a fixed panel
+ * The settings sheet, in three groups split by hairlines: how the screen reads (speed units, the
+ * map, the hologram screen effect), where the position comes from (the source and the ground
+ * height), then any extra sections such as the Vehicle section. Glass like the dock, one cyan accent, nothing red. It is a fixed panel
  * on the right, only as tall as its content, and never taller than the space above the credits
  * strip, the dock and the start prompt (it reads `--wl-credits-clearance`, `--wl-dock-clearance`
  * and `--wl-centre-clearance`), so it can never cover the credits, the vehicle stats, End trip or
@@ -128,7 +142,9 @@ export function MapSettingsSheet({
   onClose,
   id,
   sections,
+  speedUnit = DEFAULT_SPEED_UNIT,
 }: SheetProps) {
+  const unitsNote = useId();
   const gpsNote = useId();
   const groundId = useId();
   const gpsOptions: readonly Option<"sim" | "live">[] = [
@@ -167,6 +183,23 @@ export function MapSettingsSheet({
       </div>
 
       <Segmented
+        label={TEXT.unitsLabel}
+        options={UNIT_OPTIONS}
+        value={speedUnit}
+        disabled={false}
+        describedBy={unitsNote}
+        testId="units-choice"
+        onChange={(value) => {
+          onChange({ speedUnit: value });
+        }}
+      />
+      <p id={unitsNote} className="text-hud-sm leading-snug text-text-muted">
+        {TEXT.unitsHint}
+      </p>
+
+      <Divider />
+
+      <Segmented
         label={TEXT.mapLabel}
         options={mapOptions}
         value={model.map}
@@ -190,6 +223,30 @@ export function MapSettingsSheet({
           <p data-testid="map-no-token">{TEXT.noToken}</p>
         )}
       </div>
+
+      <Segmented
+        label={TEXT.fxLabel}
+        options={FX_OPTIONS}
+        value={model.fx}
+        disabled={model.fxLockedByAddress}
+        describedBy={fxNote}
+        testId="fx-choice"
+        onChange={(value) => {
+          onChange(
+            fxFieldFor(model.map) === "fxGoogle" ? { fxGoogle: value } : { fxFallback: value },
+          );
+        }}
+      />
+      <div id={fxNote} className="flex flex-col gap-1 text-hud-sm leading-snug text-text-muted">
+        <p>{TEXT.fxHint}</p>
+        {model.fxLockedByAddress ? <p data-testid="fx-locked">{TEXT.fxLocked}</p> : null}
+        {fxLoweredTo !== undefined && !model.fxLockedByAddress ? (
+          <p data-testid="fx-lowered" className="text-caution">
+            {TEXT.fxLowered.replace("{level}", FX_LABEL[fxLoweredTo])}
+          </p>
+        ) : null}
+      </div>
+      <Divider />
 
       <Segmented
         label={TEXT.gpsLabel}
@@ -254,28 +311,7 @@ export function MapSettingsSheet({
         </div>
       ) : null}
 
-      <Segmented
-        label={TEXT.fxLabel}
-        options={FX_OPTIONS}
-        value={model.fx}
-        disabled={model.fxLockedByAddress}
-        describedBy={fxNote}
-        testId="fx-choice"
-        onChange={(value) => {
-          onChange(
-            fxFieldFor(model.map) === "fxGoogle" ? { fxGoogle: value } : { fxFallback: value },
-          );
-        }}
-      />
-      <div id={fxNote} className="flex flex-col gap-1 text-hud-sm leading-snug text-text-muted">
-        <p>{TEXT.fxHint}</p>
-        {model.fxLockedByAddress ? <p data-testid="fx-locked">{TEXT.fxLocked}</p> : null}
-        {fxLoweredTo !== undefined && !model.fxLockedByAddress ? (
-          <p data-testid="fx-lowered" className="text-caution">
-            {TEXT.fxLowered.replace("{level}", FX_LABEL[fxLoweredTo])}
-          </p>
-        ) : null}
-      </div>
+      {sections ? <Divider /> : null}
       {sections}
     </div>
   );
@@ -293,6 +329,7 @@ interface MapSettingsProps {
   readonly onChange: (patch: MapSettingsValue) => void;
   /** Extra sections for the settings sheet, such as the Vehicle section. */
   readonly sections?: ReactNode;
+  readonly speedUnit?: SpeedUnit;
 }
 
 /**
@@ -310,6 +347,7 @@ export function MapSettings({
   fxLoweredTo,
   onChange,
   sections,
+  speedUnit,
 }: MapSettingsProps) {
   const [open, setOpen] = useState(false);
   const sheetId = useId();
@@ -358,6 +396,7 @@ export function MapSettings({
           fxLoweredTo={fxLoweredTo}
           onChange={onChange}
           sections={sections}
+          speedUnit={speedUnit}
           onClose={() => {
             setOpen(false);
           }}

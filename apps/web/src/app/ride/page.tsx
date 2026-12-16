@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
-import { DEMO_ROUTE, sunMoment, utcOffsetMinutesAt } from "@waylit/core";
+import { DEFAULT_SPEED_UNIT, DEMO_ROUTE, sunMoment, utcOffsetMinutesAt } from "@waylit/core";
 import { parseTimeOverride } from "@/hud/dev-controls";
 import { DaylightProvider } from "@/hud/daylight-context";
 import {
@@ -86,6 +86,7 @@ export default function RidePage() {
   const { controller: vehicleController, snapshot: vehicleSnapshot } = useVehicle();
   const [scene, setScene] = useState<SceneState | undefined>(undefined);
   const sheet = sheetView(mapModel, mapSettings, search, scene);
+  const speedUnit = mapSettings.speedUnit ?? DEFAULT_SPEED_UNIT;
   const { snapshot, actions } = useRide(mapModel.gps, vehicleController);
   const freeRide = snapshot.freeRide;
   const riding = snapshot.phase === "riding";
@@ -204,6 +205,7 @@ export default function RidePage() {
           navigation={
             summary ? undefined : (
               <NavigationPanel
+                unit={speedUnit}
                 speed={snapshot.speed}
                 gpsSpeedMps={riding ? snapshot.gpsSpeedMps : undefined}
                 progress={snapshot.progress}
@@ -225,6 +227,7 @@ export default function RidePage() {
                   guarded={snapshot.guarded}
                   canChangeGps={snapshot.phase === "idle"}
                   groundMetres={mapSettings.groundMetres}
+                  speedUnit={speedUnit}
                   onChange={setMapSettings}
                   sections={
                     <VehicleSettings
@@ -285,6 +288,7 @@ export default function RidePage() {
                 }
                 vehicle={
                   <VehiclePanel
+                    unit={speedUnit}
                     telemetry={snapshot.telemetry}
                     trip={snapshot.trip}
                     guarded={snapshot.guarded}
@@ -306,7 +310,7 @@ export default function RidePage() {
         />
 
         {summary && snapshot.summary ? (
-          <TripSummary summary={snapshot.summary} onStartNew={actions.reset} />
+          <TripSummary summary={snapshot.summary} onStartNew={actions.reset} unit={speedUnit} />
         ) : null}
       </main>
     </DaylightProvider>

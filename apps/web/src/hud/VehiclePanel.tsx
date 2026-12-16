@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { formatDistance, formatPercent, formatRange, formatStopwatch } from "@waylit/core";
+import {
+  DEFAULT_SPEED_UNIT,
+  formatDistance,
+  formatPercent,
+  formatRange,
+  formatStopwatch,
+  type SpeedUnit,
+} from "@waylit/core";
 import type { TripReading, VehicleTelemetry } from "@waylit/vehicle";
 import { HOLD_TO_END_MS } from "@/ride/guard";
 import { HoldButton } from "./HoldButton";
@@ -17,6 +24,8 @@ interface VehiclePanelProps {
   readonly onEndTrip: () => void;
   /** How the vehicle is linked. The mock is the default. */
   readonly link?: VehicleLink;
+  /** The rider's speed unit: range and trip distance follow it. */
+  readonly unit?: SpeedUnit;
 }
 
 const LOW_BATTERY_PERCENT = 20;
@@ -42,10 +51,11 @@ export function VehiclePanel({
   riding,
   onEndTrip,
   link = "mock",
+  unit = DEFAULT_SPEED_UNIT,
 }: VehiclePanelProps) {
   const battery = formatPercent(telemetry?.batteryPercent);
-  const range = formatRange(telemetry?.rangeMetres);
-  const distance = formatDistance(trip.distanceMetres);
+  const range = formatRange(telemetry?.rangeMetres, unit);
+  const distance = formatDistance(trip.distanceMetres, unit);
   const batteryPercent = telemetry?.batteryPercent;
   const low = batteryPercent !== undefined && batteryPercent <= LOW_BATTERY_PERCENT;
   const [holding, setHolding] = useState(false);

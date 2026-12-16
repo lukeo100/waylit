@@ -1,4 +1,4 @@
-import { formatDistance } from "./format";
+import { formatDistance, type SpeedUnit } from "./format";
 import type { Manoeuvre, RouteInstruction } from "./navigation";
 import { PASSED_TOLERANCE_METRES, type ProgressModel } from "./progress";
 
@@ -102,6 +102,7 @@ export function nextTurn(
   model: ProgressModel,
   alongMetres: number,
   thresholds: TurnPhaseThresholds = DEFAULT_TURN_THRESHOLDS,
+  unit: SpeedUnit = "kmh",
 ): TurnGuidance | undefined {
   const along = Math.min(Math.max(alongMetres, 0), model.index.totalMetres);
   for (let i = 0; i < model.instructions.length; i++) {
@@ -112,7 +113,7 @@ export function nextTurn(
     const direction = directionOf(instruction.manoeuvre);
     if (direction === undefined) continue;
     const distance = Math.max(at - along, 0);
-    const formatted = formatDistance(distance);
+    const formatted = formatDistance(distance, unit);
     return {
       instruction,
       direction,

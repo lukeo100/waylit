@@ -1,9 +1,12 @@
 import {
+  DEFAULT_SPEED_UNIT,
   formatDistance,
   formatDuration,
-  formatSpeedKmh,
+  formatSpeed,
+  speedUnitWords,
   turnPhase,
   type NavigationProgress,
+  type SpeedUnit,
 } from "@waylit/core";
 import type { SelectedSpeed } from "@waylit/vehicle";
 import { ManoeuvreIcon, OfflineIcon } from "./icons";
@@ -27,6 +30,8 @@ interface NavigationPanelProps {
    * so the turn column says so in plain words instead.
    */
   readonly freeRide?: boolean | undefined;
+  /** The rider's speed unit. Distances follow it. */
+  readonly unit?: SpeedUnit;
 }
 
 /**
@@ -51,12 +56,13 @@ export function NavigationPanel({
   note,
   simulatedNowMs,
   freeRide = false,
+  unit = DEFAULT_SPEED_UNIT,
 }: NavigationPanelProps) {
-  const speedValue = formatSpeedKmh(speed.speedMps);
-  const gpsValue = formatSpeedKmh(gpsSpeedMps);
+  const speedValue = formatSpeed(speed.speedMps, unit);
+  const gpsValue = formatSpeed(gpsSpeedMps, unit);
   const turn = progress.nextInstruction;
-  const toTurn = formatDistance(progress.distanceToNextMetres);
-  const remaining = formatDistance(progress.remainingDistanceMetres);
+  const toTurn = formatDistance(progress.distanceToNextMetres, unit);
+  const remaining = formatDistance(progress.remainingDistanceMetres, unit);
   const fallback = speed.source === "gps" && speed.fallbackReason !== undefined;
   const arrivalMs =
     simulatedNowMs !== undefined && progress.remainingDurationSeconds !== undefined
@@ -77,7 +83,7 @@ export function NavigationPanel({
       <div className="flex shrink-0 flex-col justify-center py-[clamp(0.35rem,1.8dvh,0.8rem)] pr-[clamp(0.6rem,1.3vw,1rem)] pl-[clamp(0.65rem,1.4vw,1.1rem)]">
         <span
           data-testid="speed-value"
-          aria-label={`Speed ${speedValue.value} kilometres per hour`}
+          aria-label={`Speed ${speedValue.value} ${speedUnitWords(unit)}`}
           className="block min-w-[2ch] text-speed leading-[0.84] font-medium tracking-speed text-text tabular-nums"
         >
           {speedValue.value}

@@ -140,6 +140,34 @@ describe("riding screen components", () => {
     expect(mock).toContain("Mock data");
   });
 
+  it("shows speed, distances and range in mph and miles when the rider picks mph", () => {
+    const { snapshot } = ridingSnapshot();
+    const nav = renderToStaticMarkup(
+      <NavigationPanel
+        speed={snapshot.speed}
+        gpsSpeedMps={snapshot.gpsSpeedMps}
+        progress={snapshot.progress}
+        riding
+        unit="mph"
+      />,
+    );
+    expect(nav).toMatch(/data-testid="speed-unit"[^>]*>mph</);
+    expect(nav).toContain("miles per hour");
+    expect(nav).not.toContain("km/h");
+    const panel = renderToStaticMarkup(
+      <VehiclePanel
+        telemetry={snapshot.telemetry}
+        trip={snapshot.trip}
+        guarded={false}
+        riding
+        onEndTrip={noop}
+        unit="mph"
+      />,
+    );
+    expect(panel).toMatch(/data-testid="range-value"[^>]*>\d+ <span[^>]*>mi</);
+    expect(panel).not.toMatch(/>km</);
+  });
+
   it("vehicle dashboard shows battery, range, trip and an End trip button", () => {
     const { snapshot } = ridingSnapshot();
     const html = renderToStaticMarkup(
@@ -356,6 +384,24 @@ describe("riding screen components", () => {
     expect(production.replace(/<[^>]*>/g, "")).toBe("");
     const development = renderToStaticMarkup(<AttributionSlot showPlaceholder />);
     expect(development).toContain("Credits area");
+  });
+
+  it("trip summary follows the rider's unit", () => {
+    const html = renderToStaticMarkup(
+      <TripSummary
+        summary={{
+          distanceMetres: 1609.344 * 2,
+          durationSeconds: 600,
+          averageSpeedKmh: 19.3121,
+          distanceSource: "gps",
+        }}
+        onStartNew={noop}
+        unit="mph"
+      />,
+    );
+    expect(html).toContain("2.00 mi");
+    expect(html).toContain("12 mph");
+    expect(html).not.toContain("km");
   });
 
   it("start prompt and trip summary have the buttons the brief asks for", () => {
